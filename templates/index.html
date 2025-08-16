@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solar Panel Health Monitor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #1e1e1e;
+      color: #fff;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    header {
+      background-color: #000;
+      padding: 0.3rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+    header .logo {
+      display: flex;
+      align-items: center;
+    }
+    header .logo i {
+      font-size: 1.1rem;
+      margin-right: 0.4rem;
+      color: #00d4ff;
+    }
+    header h1 {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+    .container {
+      flex: 1;
+      width: 100vw;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      height: calc(100vh - 60px);
+      margin: 0;
+      overflow: hidden;
+    }
+    .input-section {
+      background-color: #2c2c2c;
+      padding: 0.5rem;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .results-section {
+      background-color: #2c2c2c;
+      padding: 0.5rem;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .mode-selector {
+      margin-bottom: 0.4rem;
+      width: 100%;
+      max-width: 300px;
+      position: relative;
+    }
+    .mode-selector select {
+      padding: 0.3rem;
+      background-color: #3a3a3a;
+      color: #fff;
+      border: 1px solid #00d4ff;
+      border-radius: 0.25rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      width: 100%;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .mode-selector select:focus {
+      outline: none;
+      border-color: #39ff14;
+      box-shadow: 0 0 5px rgba(57, 255, 20, 0.5);
+    }
+    .mode-message {
+      position: absolute;
+      top: 2.5rem;
+      left: 0;
+      right: 0;
+      background-color: rgba(57, 255, 20, 0.9);
+      color: #000;
+      padding: 0.3rem;
+      text-align: center;
+      font-size: 0.75rem;
+      border-radius: 0.25rem;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .mode-message.active {
+      opacity: 1;
+    }
+    .input-window {
+      width: 400px;
+      height: 300px;
+      border: 2px dashed #39ff14;
+      border-radius: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.3s, background-color 0.3s;
+      position: relative;
+      background-color: #2a2a2a;
+    }
+    .input-window.dragging {
+      border-color: #00d4ff;
+      background-color: #3a3a3a;
+    }
+    .input-window:hover {
+      background-color: #3a3a3a;
+    }
+    #image-preview, #video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 0.5rem;
+      border: 2px solid #00d4ff;
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+    #video.active {
+      display: block;
+      box-shadow: 0 0 15px #39ff14;
+    }
+    #image-preview.active {
+      display: block;
+    }
+    #file-upload {
+      display: none;
+    }
+    button {
+      padding: 0.4rem 0.8rem;
+      background-color: #39ff14;
+      color: #000;
+      border: none;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background-color 0.3s, transform 0.2s, box-shadow 0.3s;
+      margin-top: 0.4rem;
+    }
+    button:hover {
+      background-color: #00d4ff;
+      box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+      transform: scale(1.05);
+    }
+    button:disabled {
+      background-color: #666;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    #results {
+      display: none;
+      width: 100%;
+      max-width: 400px;
+      height: 350px;
+    }
+    #result-card {
+      padding: 0.6rem;
+      border-radius: 0.75rem;
+      box-shadow: 0 6px 20px rgba(0, 191, 255, 0.5), 0 0 12px rgba(57, 255, 20, 0.3);
+      background-color: rgba(42, 42, 42, 0.9);
+      animation: fadeIn 0.5s ease-in;
+      transition: transform 0.3s;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    #result-card:hover {
+      transform: translateY(-5px);
+    }
+    #predicted-class {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      text-align: center;
+    }
+    .confidence-section {
+      margin-bottom: 0.4rem;
+    }
+    .confidence-section p {
+      font-size: 1rem;
+      margin: 0.2rem 0;
+      font-weight: 600;
+    }
+    .confidence-bar {
+      height: 0.4rem;
+      background-color: #39ff14;
+      border-radius: 0.25rem;
+      transition: width 0.5s ease;
+    }
+    #probabilities {
+      flex: 1;
+      display: grid;
+      grid-template-rows: repeat(6, 1fr);
+      gap: 0.4rem;
+    }
+    #probabilities div {
+      display: flex;
+      flex-direction: column;
+    }
+    #probabilities p {
+      font-size: 0.8rem;
+      margin: 0.1rem 0;
+      display: flex;
+      align-items: center;
+      font-weight: 600;
+    }
+    #probabilities i {
+      margin-right: 0.3rem;
+      font-size: 0.9rem;
+      color: #00d4ff;
+    }
+    #probabilities .bar {
+      height: 0.3rem;
+      background-color: #00d4ff;
+      border-radius: 0.25rem;
+      transition: width 0.5s ease;
+    }
+    .error-message {
+      display: none;
+      color: #fff;
+      background-color: rgba(255, 69, 0, 0.9);
+      text-align: center;
+      padding: 0.4rem;
+      font-size: 0.85rem;
+      max-width: 400px;
+      border-radius: 0.25rem;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    }
+    .error-message.active {
+      display: block;
+    }
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 0.4rem;
+      color: #00d4ff;
+      font-size: 0.85rem;
+      max-width: 400px;
+    }
+    .loading.active {
+      display: block;
+    }
+    .loading::after {
+      content: '';
+      display: inline-block;
+      width: 0.9rem;
+      height: 0.9rem;
+      border: 3px solid #00d4ff;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    footer {
+      background-color: #000;
+      padding: 0.3rem;
+      text-align: center;
+    }
+    footer p {
+      font-size: 0.75rem;
+      margin: 0.2rem 0;
+    }
+    footer a {
+      color: #00d4ff;
+      margin: 0 0.4rem;
+      font-size: 0.75rem;
+    }
+    footer a:hover {
+      text-decoration: underline;
+    }
+    [data-tooltip] {
+      position: relative;
+    }
+    [data-tooltip]:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #3a3a3a;
+      color: #fff;
+      padding: 0.3rem 0.6rem;
+      border-radius: 0.25rem;
+      font-size: 0.75rem;
+      white-space: nowrap;
+      z-index: 10;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .gradient-clean { background: linear-gradient(to right, #008000, #39ff14); }
+    .gradient-bird-drop { background: linear-gradient(to right, #ff4500, #ffa500); }
+    .gradient-dusty { background: linear-gradient(to right, #ff8c00, #ffeb3b); }
+    .gradient-electrical-damage { background: linear-gradient(to right, #b30000, #ff4d4d); }
+    .gradient-physical-damage { background: linear-gradient(to right, #b30000, #ff4d4d); }
+    .gradient-snow-covered { background: linear-gradient(to right, #66b2ff, #e6f7ff); }
+    @media (max-width: 768px) {
+      .container {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+        height: calc(100vh - 60px);
+      }
+      .input-section, .results-section {
+        width: 100%;
+        padding: 0.4rem;
+        justify-content: flex-start;
+      }
+      .input-window, #image-preview, #video, #results, #result-card {
+        width: 100%;
+        max-width: 350px;
+        height: 300px;
+      }
+      .mode-selector {
+        max-width: 350px;
+      }
+      button {
+        font-size: 0.75rem;
+        padding: 0.3rem 0.7rem;
+      }
+      #predicted-class {
+        font-size: 1.3rem;
+      }
+      .confidence-section p {
+        font-size: 0.85rem;
+      }
+      #probabilities p {
+        font-size: 0.7rem;
+      }
+      #probabilities i {
+        font-size: 0.8rem;
+      }
+      .confidence-bar {
+        height: 0.3rem;
+      }
+      #probabilities .bar {
+        height: 0.25rem;
+      }
+      .mode-message {
+        top: 2.2rem;
+        font-size: 0.7rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <i class="fas fa-solar-panel"></i>
+      <h1>Solar Panel Health Monitor</h1>
+    </div>
+  </header>
+  <main class="container">
+    <div class="input-section">
+      <div class="mode-selector">
+        <select id="mode-select" onchange="switchMode()" aria-label="Select input mode">
+          <option value="upload">Image Upload</option>
+          <option value="camera">Camera Mode</option>
+        </select>
+        <div id="mode-message" class="mode-message"></div>
+      </div>
+      <div class="input-window" id="input-window" data-tooltip="Click or drag to upload an image">
+        <div id="upload-area" class="upload-content">
+          <i class="fas fa-upload text-3xl text-[#00d4ff] mb-2"></i>
+          <p id="upload-text">Drag & Drop or Choose File</p>
+          <input id="file-upload" type="file" accept="image/jpeg,image/png" onchange="previewImage(event)" aria-label="Upload image">
+        </div>
+        <img id="image-preview" aria-hidden="true">
+        <video id="video" autoplay playsinline aria-hidden="true"></video>
+      </div>
+      <div id="input-error" class="error-message"></div>
+      <div id="input-loading" class="loading">Processing...</div>
+      <div class="button-group">
+        <button id="predict-upload" class="predict-button" onclick="predictUpload()" disabled style="display: block;" data-tooltip="Predict panel condition" aria-label="Predict from uploaded image">Predict</button>
+        <button id="start-camera" class="predict-button" onclick="toggleCamera()" style="display: none;" data-tooltip="Start/Stop camera prediction" aria-label="Start or stop camera prediction">Start Prediction</button>
+        <button id="snapshot-camera" class="predict-button" onclick="predictCameraSnapshot()" style="display: none;" data-tooltip="Capture single frame" aria-label="Capture single frame for prediction">Capture Frame</button>
+        <button id="clear-input" class="predict-button" onclick="clearInput()" disabled style="display: block;" data-tooltip="Clear input" aria-label="Clear uploaded image or camera">Clear</button>
+      </div>
+    </div>
+    <div class="results-section">
+      <div id="results">
+        <div id="result-card">
+          <h2 id="predicted-class" aria-live="polite"></h2>
+          <div class="confidence-section">
+            <p>Confidence: <span id="confidence" aria-live="polite"></span>%</p>
+            <div class="bg-gray-600 h-2 rounded-full">
+              <div id="confidence-bar" class="confidence-bar"></div>
+            </div>
+          </div>
+          <div id="probabilities"></div>
+          <button id="retry-button" class="predict-button" onclick="retryPrediction()" style="display: none;" data-tooltip="Retry prediction" aria-label="Retry prediction">Retry</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <p>Made by Ahmed Malik – NeuroForge Tech Solutions</p>
+    <p>2025 | <a href="#" target="_blank"><i class="fab fa-linkedin"></i> LinkedIn</a> | <a href="#" target="_blank"><i class="fab fa-github"></i> GitHub</a></p>
+  </footer>
+  <script>
+    const classNames = ['Bird-drop', 'Clean', 'Dusty', 'Electrical-damage', 'Physical-Damage', 'Snow-Covered'];
+    const classIcons = {
+      'Bird-drop': 'fa-feather',
+      'Clean': 'fa-sparkles',
+      'Dusty': 'fa-cloud',
+      'Electrical-damage': 'fa-bolt',
+      'Physical-Damage': 'fa-hammer',
+      'Snow-Covered': 'fa-snowflake'
+    };
+    let intervalId;
+    let isCameraRunning = false;
+    const API_BASE_URL = 'http://localhost:5000';
+
+    const fileInput = document.getElementById('file-upload');
+    const uploadArea = document.getElementById('upload-area');
+    const uploadText = document.getElementById('upload-text');
+    const inputWindow = document.getElementById('input-window');
+    const modeMessage = document.getElementById('mode-message');
+
+    uploadArea.addEventListener('click', () => {
+      fileInput.click();
+    });
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      inputWindow.classList.add('dragging');
+      uploadText.textContent = 'Drop Image Here';
+    });
+    uploadArea.addEventListener('dragleave', () => {
+      inputWindow.classList.remove('dragging');
+      uploadText.textContent = 'Drag & Drop or Choose File';
+    });
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      inputWindow.classList.remove('dragging');
+      uploadText.textContent = 'Drag & Drop or Choose File';
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        fileInput.files = e.dataTransfer.files;
+        previewImage({ target: fileInput });
+      }
+    });
+
+    // Keyboard navigation for accessibility
+    inputWindow.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && document.getElementById('mode-select').value === 'upload') {
+        fileInput.click();
+      }
+    });
+
+    function switchMode() {
+      const mode = document.getElementById('mode-select').value;
+      const uploadArea = document.getElementById('upload-area');
+      const imagePreview = document.getElementById('image-preview');
+      const video = document.getElementById('video');
+      const predictUploadBtn = document.getElementById('predict-upload');
+      const startCameraBtn = document.getElementById('start-camera');
+      const snapshotCameraBtn = document.getElementById('snapshot-camera');
+      const clearInputBtn = document.getElementById('clear-input');
+      const errorElement = document.getElementById('input-error');
+
+      clearOutput();
+      if (isCameraRunning) toggleCamera();
+      fileInput.value = '';
+      imagePreview.classList.remove('active');
+      imagePreview.src = '';
+      uploadArea.style.display = 'block';
+      video.classList.remove('active');
+      predictUploadBtn.style.display = 'block';
+      startCameraBtn.style.display = 'none';
+      snapshotCameraBtn.style.display = 'none';
+      predictUploadBtn.disabled = true;
+      clearInputBtn.disabled = true;
+      errorElement.classList.remove('active');
+
+      modeMessage.textContent = mode === 'upload' ? 'Switched to Image Upload mode' : 'Switched to Camera mode';
+      modeMessage.classList.add('active');
+      setTimeout(() => modeMessage.classList.remove('active'), 2000);
+
+      if (mode === 'camera') {
+        uploadArea.style.display = 'none';
+        predictUploadBtn.style.display = 'none';
+        startCameraBtn.style.display = 'block';
+        snapshotCameraBtn.style.display = 'block';
+        inputWindow.removeAttribute('data-tooltip');
+      } else {
+        inputWindow.setAttribute('data-tooltip', 'Click or drag to upload an image');
+      }
+    }
+
+    function clearInput() {
+      const mode = document.getElementById('mode-select').value;
+      const uploadArea = document.getElementById('upload-area');
+      const imagePreview = document.getElementById('image-preview');
+      const video = document.getElementById('video');
+      const predictUploadBtn = document.getElementById('predict-upload');
+      const clearInputBtn = document.getElementById('clear-input');
+      const errorElement = document.getElementById('input-error');
+
+      if (isCameraRunning) toggleCamera();
+      fileInput.value = '';
+      imagePreview.classList.remove('active');
+      imagePreview.src = '';
+      uploadArea.style.display = 'block';
+      video.classList.remove('active');
+      predictUploadBtn.disabled = true;
+      clearInputBtn.disabled = true;
+      errorElement.classList.remove('active');
+      clearOutput();
+    }
+
+    function clearOutput() {
+      document.getElementById('results').style.display = 'none';
+      document.getElementById('predicted-class').textContent = '';
+      document.getElementById('confidence').textContent = '';
+      document.getElementById('confidence-bar').style.width = '0%';
+      document.getElementById('probabilities').innerHTML = '';
+      document.getElementById('retry-button').style.display = 'none';
+    }
+
+    function previewImage(event) {
+      const file = event.target.files[0];
+      const errorElement = document.getElementById('input-error');
+      const uploadArea = document.getElementById('upload-area');
+      const imagePreview = document.getElementById('image-preview');
+      const predictUploadBtn = document.getElementById('predict-upload');
+      const clearInputBtn = document.getElementById('clear-input');
+      if (file && ['image/jpeg', 'image/png'].includes(file.type)) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          imagePreview.src = e.target.result;
+          imagePreview.classList.add('active');
+          uploadArea.style.display = 'none';
+          predictUploadBtn.disabled = false;
+          clearInputBtn.disabled = false;
+          errorElement.classList.remove('active');
+        };
+        reader.readAsDataURL(file);
+      } else {
+        errorElement.textContent = 'Please upload a valid JPEG or PNG image.';
+        errorElement.classList.add('active');
+        imagePreview.classList.remove('active');
+        uploadArea.style.display = 'block';
+        predictUploadBtn.disabled = true;
+        clearInputBtn.disabled = true;
+      }
+    }
+
+    async function predictUpload() {
+      const errorElement = document.getElementById('input-error');
+      const loadingElement = document.getElementById('input-loading');
+      if (!fileInput.files[0]) return;
+      loadingElement.classList.add('active');
+      try {
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        const response = await fetch(`${API_BASE_URL}/predict_image`, { method: 'POST', body: formData });
+        if (!response.ok) throw new Error('Prediction failed. Try again or check server status.');
+        const data = await response.json();
+        if (data.error) throw new Error(data.error);
+        displayResults(data);
+        errorElement.classList.remove('active');
+      } catch (err) {
+        errorElement.textContent = err.message || 'Error processing image. Please try again or ensure the image is valid.';
+        errorElement.classList.add('active');
+      } finally {
+        loadingElement.classList.remove('active');
+      }
+    }
+
+    function toggleCamera() {
+      const video = document.getElementById('video');
+      const startButton = document.getElementById('start-camera');
+      const snapshotButton = document.getElementById('snapshot-camera');
+      const clearInputBtn = document.getElementById('clear-input');
+      const errorElement = document.getElementById('input-error');
+      const loadingElement = document.getElementById('input-loading');
+      const uploadArea = document.getElementById('upload-area');
+      if (!isCameraRunning) {
+        navigator.mediaDevices.getUserMedia({ video: true })
+          .then(stream => {
+            video.srcObject = stream;
+            video.classList.add('active');
+            uploadArea.style.display = 'none';
+            startButton.textContent = 'Stop Prediction';
+            snapshotButton.disabled = false;
+            clearInputBtn.disabled = false;
+            isCameraRunning = true;
+            intervalId = setInterval(predictCamera, 10000);
+            errorElement.classList.remove('active');
+          })
+          .catch(err => {
+            errorElement.textContent = 'Error accessing camera. Please allow camera access and try again.';
+            errorElement.classList.add('active');
+            console.error('Error accessing camera:', err);
+          });
+      } else {
+        clearInterval(intervalId);
+        video.srcObject.getTracks().forEach(track => track.stop());
+        video.classList.remove('active');
+        startButton.textContent = 'Start Prediction';
+        snapshotButton.disabled = true;
+        clearInputBtn.disabled = true;
+        isCameraRunning = false;
+        clearOutput();
+        uploadArea.style.display = 'none';
+        loadingElement.classList.remove('active');
+        errorElement.classList.remove('active');
+      }
+    }
+
+    async function predictCamera() {
+      const video = document.getElementById('video');
+      const errorElement = document.getElementById('input-error');
+      const loadingElement = document.getElementById('input-loading');
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      const dataUrl = canvas.toDataURL('image/jpeg');
+      loadingElement.classList.add('active');
+      try {
+        const blob = await (await fetch(dataUrl)).blob();
+        const formData = new FormData();
+        formData.append('file', blob, 'frame.jpg');
+        const response = await fetch(`${API_BASE_URL}/predict_camera`, { method: 'POST', body: formData });
+        if (!response.ok) throw new Error('Prediction failed. Try again or check server status.');
+        const data = await response.json();
+        if (data.error) throw new Error(data.error);
+        displayResults(data);
+        errorElement.classList.remove('active');
+      } catch (err) {
+        errorElement.textContent = err.message || 'Error processing camera frame. Please try again or ensure camera is active.';
+        errorElement.classList.add('active');
+      } finally {
+        loadingElement.classList.remove('active');
+      }
+    }
+
+    async function predictCameraSnapshot() {
+      clearInterval(intervalId);
+      isCameraRunning = false;
+      document.getElementById('start-camera').textContent = 'Start Prediction';
+      await predictCamera();
+    }
+
+    function retryPrediction() {
+      const mode = document.getElementById('mode-select').value;
+      if (mode === 'upload' && fileInput.files[0]) {
+        predictUpload();
+      } else if (mode === 'camera' && isCameraRunning) {
+        predictCamera();
+      } else if (mode === 'camera') {
+        predictCameraSnapshot();
+      }
+    }
+
+    function displayResults(data) {
+      const resultCard = document.getElementById('result-card');
+      const predictedClass = document.getElementById('predicted-class');
+      const confidence = document.getElementById('confidence');
+      const confidenceBar = document.getElementById('confidence-bar');
+      const probabilities = document.getElementById('probabilities');
+      const retryButton = document.getElementById('retry-button');
+
+      predictedClass.textContent = data.prediction;
+      let textColor = '#fff';
+      if (['Clean', 'Dusty', 'Snow-Covered'].includes(data.prediction)) {
+        textColor = '#000';
+      }
+      resultCard.style.color = textColor;
+
+      confidence.textContent = (data.confidence * 100).toFixed(2);
+      confidenceBar.style.width = `${data.confidence * 100}%`;
+
+      probabilities.innerHTML = '';
+      data.probabilities.forEach((prob, index) => {
+        const div = document.createElement('div');
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        bar.style.width = `${prob * 100}%`;
+        const label = document.createElement('p');
+        label.innerHTML = `<i class="fas ${classIcons[classNames[index]]}"></i> ${classNames[index]}: ${(prob * 100).toFixed(2)}%`;
+        div.appendChild(label);
+        div.appendChild(bar);
+        probabilities.appendChild(div);
+      });
+
+      resultCard.className = `result-card gradient-${data.prediction.toLowerCase().replace(/ /g, '-')}`;
+      document.getElementById('results').style.display = 'block';
+      retryButton.style.display = 'block';
+    }
+  </script>
+</body>
+</html>
